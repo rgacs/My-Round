@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bet Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0eff4;
+    --muted: #888898;
+    --accent: #c8f060;
+    --accent-dim: rgba(200,240,96,0.12);
+    --won: #4ade80;
+    --won-bg: rgba(74,222,128,0.1);
+    --lost: #f87171;
+    --lost-bg: rgba(248,113,113,0.1);
+    --open: #60a5fa;
+    --open-bg: rgba(96,165,250,0.1);
+    --free: #e879f9;
+    --free-bg: rgba(232,121,249,0.1);
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .wrapper { max-width: 780px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .logo span { color: var(--accent); }
+
+  .date-badge {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 4px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 2rem;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.3;
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .stat-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .stat-value.green { color: var(--won); }
+  .stat-value.red { color: var(--lost); }
+  .stat-value.accent { color: var(--accent); }
+
+  .section { margin-bottom: 1.5rem; }
+
+  .section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 0.75rem; }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  .count-pill { font-family: var(--font-mono); font-size: 0.65rem; padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+  .count-open { background: var(--open-bg); color: var(--open); }
+  .count-settled { background: var(--accent-dim); color: var(--accent); }
+
+  .bets-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .bet-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: start;
+    transition: border-color 0.15s;
+  }
+
+  .bet-card:hover { border-color: var(--border2); }
+  .bet-card.won { border-left: 3px solid var(--won); }
+  .bet-card.lost { border-left: 3px solid var(--lost); }
+  .bet-card.open { border-left: 3px solid var(--open); }
+
+  .bet-type { font-family: var(--font-mono); font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .bet-event { font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 3px; line-height: 1.3; }
+  .bet-selection { font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+  .bet-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+
+  .tag { font-family: var(--font-mono); font-size: 0.6rem; padding: 2px 6px; border-radius: 3px; letter-spacing: 0.03em; }
+  .tag-free { background: var(--free-bg); color: var(--free); }
+  .tag-cash { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  .tag-odds { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  .bet-right { text-align: right; flex-shrink: 0; }
+
+  .status-badge {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-weight: 500;
+    display: inline-block;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .status-open { background: var(--open-bg); color: var(--open); }
+  .status-won { background: var(--won-bg); color: var(--won); }
+  .status-lost { background: var(--lost-bg); color: var(--lost); }
+
+  .returns-label { font-family: var(--font-mono); font-size: 0.6rem; color: var(--muted); margin-bottom: 2px; }
+  .returns-value { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 500; }
+  .returns-value.positive { color: var(--won); }
+  .returns-value.negative { color: var(--lost); }
+  .returns-value.neutral { color: var(--text); }
+
+  .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+  .settled-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-top: 8px;
+  }
+
+  .settled-footer-label { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .settled-footer-value { font-family: var(--font-mono); font-size: 1rem; font-weight: 500; }
+
+  .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 40vh; gap: 1rem; color: var(--muted); }
+
+  .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error {
+    background: var(--lost-bg);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    color: var(--lost);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .refresh-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .refresh-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="logo">Bet<span>.</span>Track</div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="refresh-btn" onclick="loadData()">↻ Refresh</button>
+      <div class="date-badge" id="last-updated">Loading…</div>
+    </div>
+  </header>
+  <div id="app">
+    <div class="loading">
+      <div class="spinner"></div>
+      <span style="font-family:var(--font-mono);font-size:0.75rem">Fetching bets…</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const SHEET_ID = '1LLJauw5VKNz64wj0sPaqJnKjL9-4QJt52FCiJsphSu0';
+const SHEET_GID = '298206029';
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+  return lines.slice(1).map(line => {
+    const cols = [];
+    let cur = '', inQuote = false;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '"') { inQuote = !inQuote; }
+      else if (line[i] === ',' && !inQuote) { cols.push(cur.trim()); cur = ''; }
+      else { cur += line[i]; }
+    }
+    cols.push(cur.trim());
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (cols[i] || '').replace(/^"|"$/g, '').trim());
+    return obj;
+  }).filter(r => r['Bet Type']);
+}
+
+function fmt(val) {
+  const n = parseFloat(val);
+  if (isNaN(n)) return val;
+  return '£' + Math.abs(n).toFixed(2);
+}
+
+function fmtPL(val) {
+  const n = parseFloat(val);
+  if (isNaN(n)) return '—';
+  const sign = n >= 0 ? '+' : '−';
+  return sign + '£' + Math.abs(n).toFixed(2);
+}
+
+function statusClass(result) {
+  const r = (result || '').toLowerCase();
+  if (r === 'won') return 'won';
+  if (r === 'lost') return 'lost';
+  return 'open';
+}
+
+function renderBet(bet) {
+  const sc = statusClass(bet['Result']);
+  const isFreeBet = (bet['Free Bet'] || '').toLowerCase() === 'yes';
+  const pl = parseFloat(bet['Profit/Loss (£)']);
+  const returns = parseFloat(bet['Actual Returns (£)']);
+  const potential = parseFloat(bet['Potential Returns (£)']);
+
+  let returnsHTML = '';
+  if (sc === 'open') {
+    returnsHTML = `<div class="returns-label">potential</div>
+    <div class="returns-value neutral">${fmt(potential)}</div>`;
+  } else if (sc === 'won') {
+    returnsHTML = `<div class="returns-label">returned</div>
+    <div class="returns-value positive">${fmt(returns)}</div>
+    <div class="returns-value positive" style="font-size:0.75rem">${fmtPL(pl)}</div>`;
+  } else {
+    returnsHTML = `<div class="returns-label">returned</div>
+    <div class="returns-value negative">£0.00</div>
+    <div class="returns-value negative" style="font-size:0.75rem">${fmtPL(pl)}</div>`;
+  }
+
+  return `<div class="bet-card ${sc}">
+    <div>
+      <div class="bet-type">${bet['Bet Type'] || ''}</div>
+      <div class="bet-event">${bet['Event(s)'] || ''}</div>
+      <div class="bet-selection">${bet['Selection(s)'] || ''}</div>
+      <div class="bet-meta">
+        <span class="tag ${isFreeBet ? 'tag-free' : 'tag-cash'}">${isFreeBet ? 'Free bet' : 'Cash'} ${fmt(bet['Stake (£)'])}</span>
+        <span class="tag tag-odds">@ ${bet['Odds'] || ''}</span>
+      </div>
+    </div>
+    <div class="bet-right">
+      <span class="status-badge status-${sc}">${sc}</span>
+      <div>${returnsHTML}</div>
+    </div>
+  </div>`;
+}
+
+function render(bets) {
+  const open = bets.filter(b => statusClass(b['Result']) === 'open');
+  const settled = bets.filter(b => statusClass(b['Result']) !== 'open');
+
+  const cashStake = bets.filter(b => (b['Free Bet'] || '').toLowerCase() !== 'yes')
+    .reduce((s, b) => s + (parseFloat(b['Stake (£)']) || 0), 0);
+  const freeStake = bets.filter(b => (b['Free Bet'] || '').toLowerCase() === 'yes')
+    .reduce((s, b) => s + (parseFloat(b['Stake (£)']) || 0), 0);
+
+  const settledPL = settled.reduce((s, b) => s + (parseFloat(b['Profit/Loss (£)']) || 0), 0);
+  const potentialOpen = open.reduce((s, b) => s + (parseFloat(b['Potential Returns (£)']) || 0), 0);
+
+  const plClass = settledPL >= 0 ? 'green' : 'red';
+  const plStr = (settledPL >= 0 ? '+' : '−') + '£' + Math.abs(settledPL).toFixed(2);
+
+  document.getElementById('app').innerHTML = `
+    <div class="stats-grid">
+      <div class="stat"><div class="stat-label">Total bets</div><div class="stat-value accent">${bets.length}</div></div>
+      <div class="stat"><div class="stat-label">Cash staked</div><div class="stat-value">£${cashStake.toFixed(2)}</div></div>
+      <div class="stat"><div class="stat-label">Free bets</div><div class="stat-value">£${freeStake.toFixed(2)}</div></div>
+      <div class="stat"><div class="stat-label">Cash P/L</div><div class="stat-value ${plClass}">${plStr}</div></div>
+      <div class="stat"><div class="stat-label">Open returns</div><div class="stat-value">£${potentialOpen.toFixed(2)}</div></div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label">Open bets</span>
+        <span class="count-pill count-open">${open.length}</span>
+      </div>
+      <div class="bets-list">
+        ${open.length ? open.map(renderBet).join('') : '<div style="color:var(--muted);font-family:var(--font-mono);font-size:0.75rem;padding:1rem">No open bets</div>'}
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-header">
+        <span class="section-label">Settled bets</span>
+        <span class="count-pill count-settled">${settled.length}</span>
+      </div>
+      <div class="bets-list">
+        ${settled.length ? settled.map(renderBet).join('') : '<div style="color:var(--muted);font-family:var(--font-mono);font-size:0.75rem;padding:1rem">No settled bets</div>'}
+      </div>
+      ${settled.length ? `<div class="settled-footer">
+        <span class="settled-footer-label">Net on settled bets</span>
+        <span class="settled-footer-value" style="color:${settledPL >= 0 ? 'var(--won)' : 'var(--lost)'}">${plStr}</span>
+      </div>` : ''}
+    </div>
+  `;
+
+  document.getElementById('last-updated').textContent =
+    'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+async function loadData() {
+  document.getElementById('app').innerHTML = `<div class="loading"><div class="spinner"></div><span style="font-family:var(--font-mono);font-size:0.75rem">Fetching bets…</span></div>`;
+  try {
+    const res = await fetch(CSV_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    const bets = parseCSV(text);
+    render(bets);
+  } catch (err) {
+    document.getElementById('app').innerHTML = `<div class="error">Failed to load sheet data: ${err.message}<br><br>Make sure the Google Sheet is shared as "Anyone with the link can view".</div>`;
+  }
+}
+
+loadData();
+</script>
+</body>
+</html>
